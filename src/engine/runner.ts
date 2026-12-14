@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { extractMutantsWithStats, SEVERITY_RANK } from "../ast/mutators.js";
+import { matchesExcludeGlobs } from "../config.js";
 import { collectDiffSelection, describeDiffRef, findGitRoot } from "../diff/git-diff.js";
 import { getLanguageForFile } from "../languages/registry.js";
 import {
@@ -493,6 +494,9 @@ export async function runMutdiff(options: MutdiffOptions): Promise<MutdiffReport
   let totalIgnoredLines = 0;
 
   for (const change of selection.changes) {
+    if (options.exclude && options.exclude.length > 0 && matchesExcludeGlobs(change.file, options.exclude)) {
+      continue;
+    }
     const spec = getLanguageForFile(change.file);
     if (!spec) continue;
     const absPath = path.join(repoRoot, change.file);

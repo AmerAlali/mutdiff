@@ -4,6 +4,7 @@ import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { runInitCommands, VALID_INIT_TARGETS, type InitTarget } from "./commands/init.js";
 import { promptInitTargets } from "./commands/init-prompt.js";
+import { loadProjectConfig, mergeConfigWithOptions } from "./config.js";
 import { findGitRoot } from "./diff/git-diff.js";
 import { MUTDIFF_VERSION, runMutdiff } from "./engine/runner.js";
 import { listSupportedLanguages } from "./languages/registry.js";
@@ -110,23 +111,25 @@ export function parseArgs(rawArgv: string[]): {
   subcommand: "run" | "init" | "languages" | "help" | "version";
   initTargets: InitTarget[];
   options: MutdiffOptions;
+  explicitFlags: Set<string>;
 } {
   const argv = expandEqualsFlags(rawArgv);
   const first = argv[0];
+  const emptyFlags = new Set<string>();
 
   if (first === "-h" || first === "--help") {
-    return { subcommand: "help", initTargets: [], options: defaultOptions() };
+    return { subcommand: "help", initTargets: [], options: defaultOptions(), explicitFlags: emptyFlags };
   }
   if (first === "--version" || first === "-V") {
-    return { subcommand: "version", initTargets: [], options: defaultOptions() };
+    return { subcommand: "version", initTargets: [], options: defaultOptions(), explicitFlags: emptyFlags };
   }
   if (first === "languages") {
-    return { subcommand: "languages", initTargets: [], options: defaultOptions() };
+    return { subcommand: "languages", initTargets: [], options: defaultOptions(), explicitFlags: emptyFlags };
   }
   if (first === "init") {
     const rest = argv.slice(1);
     if (rest.includes("-h") || rest.includes("--help")) {
-      return { subcommand: "help", initTargets: [], options: defaultOptions() };
+      return { subcommand: "help", initTargets: [], options: defaultOptions(), explicitFlags: emptyFlags };
     }
     const initTargets: InitTarget[] = [];
     for (const rawTarget of rest) {
@@ -137,10 +140,11 @@ export function parseArgs(rawArgv: string[]): {
       }
       initTargets.push(rawTarget as InitTarget);
     }
-    return { subcommand: "init", initTargets, options: defaultOptions() };
+    return { subcommand: "init", initTargets, options: defaultOptions(), explicitFlags: emptyFlags };
   }
 
   const opts = defaultOptions();
+  const explicitFlags = new Set<string>();
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
@@ -177,6 +181,7 @@ export function parseArgs(rawArgv: string[]): {
         break;
       case "--test-cmd":
         opts.testCmd = next();
+        explicitFlags.add("testCmd");
         break;
       case "--test-cwd":
         opts.testCwd = next();
@@ -184,13 +189,16 @@ export function parseArgs(rawArgv: string[]): {
       case "--max":
       case "--max-mutants":
         opts.maxMutants = parsePositiveInt(next(), arg);
+        explicitFlags.add("maxMutants");
         break;
       case "--concurrency":
       case "-j":
         opts.concurrency = parsePositiveInt(next(), arg);
+        explicitFlags.add("concurrency");
         break;
       case "--min-score":
         opts.minScore = parseScorePct(next(), arg);
+        explicitFlags.add("minScore");
         break;
       case "--dry-run":
         opts.dryRun = true;
@@ -228,16 +236,16 @@ export function parseArgs(rawArgv: string[]): {
         break;
       case "-h":
       case "--help":
-        return { subcommand: "help", initTargets: [], options: opts };
+        return { subcommand: "help", initTargets: [], options: opts, explicitFlags };
       case "-V":
       case "--version":
-        return { subcommand: "version", initTargets: [], options: opts };
+        return { subcommand: "version", initTargets: [], options: opts, explicitFlags };
       default:
         throw new Error(`Unknown option: ${arg}. Run \`mutdiff --help\` for usage.`);
     }
   }
 
-  return { subcommand: "run", initTargets: [], options: opts };
+  return { subcommand: "run", initTargets: [], options: opts, explicitFlags };
 }
 
 async function readClaudeHookStdin(): Promise<{ stop_hook_active?: boolean }> {
@@ -266,7 +274,11 @@ async function readClaudeHookStdin(): Promise<{ stop_hook_active?: boolean }> {
 }
 
 async function main() {
-  const { subcommand, initTargets, options } = parseArgs(process.argv.slice(2));
+  const { subcommand, initTargets, options: parsedOptions, explicitFlags } = parseArgs(process.argv.slice(2));
+  const options =
+    subcommand === "run"
+      ? mergeConfigWithOptions(parsedOptions, explicitFlags, loadProjectConfig(parsedOptions.cwd))
+      : parsedOptions;
 
   // Prevent infinite Stop-hook loops when Claude Code already blocked once in this turn
   if (subcommand === "run" && options.hook === "claude") {
