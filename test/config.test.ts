@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -78,5 +79,32 @@ describe("project config loader & precedence (#7)", () => {
     expect(matchesExcludeGlobs("migrations/001_init.sql", patterns)).toBe(true);
     expect(matchesExcludeGlobs("src/env.d.ts", patterns)).toBe(true);
     expect(matchesExcludeGlobs("src/app.ts", patterns)).toBe(false);
+  });
+
+  it("loads repo-root config and lets a subdirectory config override it", () => {
+    const repoRoot = makeTempProject({
+      ".mutdiffrc.json": JSON.stringify({
+        minScore: 75,
+        maxMutants: 30,
+        testCmd: "npm test",
+      }),
+    });
+    execFileSync("git", ["init"], { cwd: repoRoot, stdio: "ignore" });
+    const subDir = path.join(repoRoot, "packages", "api");
+    fs.mkdirSync(subDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(subDir, ".mutdiffrc.json"),
+      JSON.stringify({
+        minScore: 90,
+        exclude: ["**/*.gen.ts"],
+      }),
+    );
+
+    expect(loadProjectConfig(subDir)).toEqual({
+      minScore: 90,
+      maxMutants: 30,
+      testCmd: "npm test",
+      exclude: ["**/*.gen.ts"],
+    });
   });
 });

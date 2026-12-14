@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { findGitRoot } from "./diff/git-diff.js";
 import type { MutdiffOptions } from "./types.js";
 
 export interface MutdiffConfig {
@@ -69,12 +70,8 @@ function validateConfig(raw: Record<string, unknown>, source: string): MutdiffCo
   return config;
 }
 
-/**
- * Load project config from `.mutdiffrc.json` and `package.json#mutdiff` in `cwd`.
- * Precedence: `.mutdiffrc.json` > `package.json#mutdiff`.
- */
-export function loadProjectConfig(cwd: string): MutdiffConfig {
-  const pkgPath = path.join(cwd, "package.json");
+function loadConfigFromDir(dir: string): MutdiffConfig {
+  const pkgPath = path.join(dir, "package.json");
   let pkgConfig: MutdiffConfig = {};
   if (fs.existsSync(pkgPath)) {
     const pkgJson = readJsonConfigFile(pkgPath);
@@ -86,7 +83,7 @@ export function loadProjectConfig(cwd: string): MutdiffConfig {
     }
   }
 
-  const rcPath = path.join(cwd, ".mutdiffrc.json");
+  const rcPath = path.join(dir, ".mutdiffrc.json");
   let rcConfig: MutdiffConfig = {};
   if (fs.existsSync(rcPath)) {
     rcConfig = validateConfig(readJsonConfigFile(rcPath), rcPath);
@@ -95,6 +92,31 @@ export function loadProjectConfig(cwd: string): MutdiffConfig {
   return {
     ...pkgConfig,
     ...rcConfig,
+  };
+}
+
+/**
+ * Load project config from `.mutdiffrc.json` and `package.json#mutdiff`.
+ * When `cwd` is inside a subdirectory of a git repo, loads the repo-root config
+ * first and lets the subdirectory config override it.
+ */
+export function loadProjectConfig(cwd: string): MutdiffConfig {
+  const resolvedCwd = path.resolve(cwd);
+  let repoRoot = resolvedCwd;
+  try {
+    repoRoot = path.resolve(findGitRoot(resolvedCwd));
+  } catch {
+    repoRoot = resolvedCwd;
+  }
+
+  const rootConfig = loadConfigFromDir(repoRoot);
+  if (resolvedCwd === repoRoot) {
+    return rootConfig;
+  }
+  const subConfig = loadConfigFromDir(resolvedCwd);
+  return {
+    ...rootConfig,
+    ...subConfig,
   };
 }
 
