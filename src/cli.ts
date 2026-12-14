@@ -10,8 +10,9 @@ import { MUTDIFF_VERSION, runMutdiff } from "./engine/runner.js";
 import { listSupportedLanguages } from "./languages/registry.js";
 import { formatAgentReport, formatClaudeStopHook, formatJsonReport } from "./reporters/agent.js";
 import { formatGitHubAnnotations, formatMarkdownReport } from "./reporters/markdown.js";
+import { formatSarifReport } from "./reporters/sarif.js";
 import { createTerminalProgress, formatTerminalReport } from "./reporters/terminal.js";
-import type { MutdiffOptions } from "./types.js";
+import type { MutdiffOptions, OutputFormat } from "./types.js";
 
 const HELP_TEXT = `
 mutdiff v${MUTDIFF_VERSION} — Diff-only mutation testing across 12 languages to kill AI test theater.
@@ -47,6 +48,8 @@ OUTPUT
   --hook <claude>      Native agent Stop hook output (exits 2 & blocks on survivors)
   --json               Full machine-readable JSON report
   --markdown           GitHub Pull Request markdown summary
+  --sarif              SARIF 2.1.0 JSON for GitHub Code Scanning
+  --format <fmt>       Output format: terminal | agent | json | markdown | sarif
   --annotations        Emit GitHub Actions inline PR diff annotations (::warning / ::error)
   -v, --verbose        Show killed mutants and per-mutant timings
   -h, --help           Show this help message
@@ -230,6 +233,18 @@ export function parseArgs(rawArgv: string[]): {
       case "--md":
         opts.format = "markdown";
         break;
+      case "--sarif":
+        opts.format = "sarif";
+        break;
+      case "--format": {
+        const fmt = next();
+        const valid: readonly OutputFormat[] = ["terminal", "agent", "json", "markdown", "sarif"];
+        if (!(valid as readonly string[]).includes(fmt)) {
+          throw new Error(`Unknown format "${fmt}". Supported formats: ${valid.join(", ")}.`);
+        }
+        opts.format = fmt as OutputFormat;
+        break;
+      }
       case "-v":
       case "--verbose":
         opts.verbose = true;
@@ -358,6 +373,8 @@ async function main() {
     console.log(formatJsonReport(report));
   } else if (options.format === "markdown") {
     console.log(formatMarkdownReport(report));
+  } else if (options.format === "sarif") {
+    console.log(formatSarifReport(report));
   } else {
     console.log(formatTerminalReport(report, Boolean(options.verbose)));
   }
@@ -366,7 +383,8 @@ async function main() {
     Boolean(options.annotations) ||
     (process.env.GITHUB_ACTIONS === "true" &&
       options.format !== "json" &&
-      options.format !== "agent");
+      options.format !== "agent" &&
+      options.format !== "sarif");
   if (emitAnnotations && !options.dryRun) {
     const ann = formatGitHubAnnotations(report);
     if (ann) {
