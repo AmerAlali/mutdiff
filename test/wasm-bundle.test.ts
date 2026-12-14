@@ -18,6 +18,9 @@ describe("bundled tree-sitter WASM grammars (#8)", () => {
         .readdirSync(wasmsDir)
         .filter((f) => f.endsWith(".wasm"));
       expect(new Set(actualFiles)).toEqual(expectedFiles);
+      expect(
+        fs.existsSync(path.join(wasmsDir, "LICENSE.tree-sitter-wasms")),
+      ).toBe(true);
     } else {
       for (const file of expectedFiles) {
         expect(fs.existsSync(path.join(wasmsDir, file))).toBe(true);

@@ -19,7 +19,7 @@ export function resolveWasmsDir(): string {
     path.resolve(here, "../../dist/wasms"),
   ];
   for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) {
+    if (fs.existsSync(path.join(candidate, "tree-sitter-typescript.wasm"))) {
       wasmsDirCache = candidate;
       return wasmsDirCache;
     }
