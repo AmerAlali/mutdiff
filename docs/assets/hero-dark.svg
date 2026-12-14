@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="410" viewBox="0 0 880 410" fill="none">
+  <rect width="880" height="410" rx="14" fill="#0D1117" stroke="#30363D" stroke-width="1.5"/>
+  <rect x="1" y="1" width="878" height="38" rx="13" fill="#161B22"/>
+  <circle cx="24" cy="20" r="6" fill="#FF5F56"/>
+  <circle cx="44" cy="20" r="6" fill="#FFBD2E"/>
+  <circle cx="64" cy="20" r="6" fill="#27C93F"/>
+  <text x="440" y="24" text-anchor="middle" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">mutdiff — diff-only mutation testing · 12 languages · $0 API cost</text>
+
+  <text x="28" y="72" fill="#7EE787" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14" font-weight="600">$</text>
+  <text x="44" y="72" fill="#E6EDF3" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14" font-weight="600">npx mutdiff --base origin/main</text>
+
+  <text x="28" y="106" fill="#E6EDF3" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700">mutdiff</text>
+  <text x="90" y="106" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13">v0.1.0 ·</text>
+  <text x="158" y="106" fill="#79C0FF" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13">origin/main...HEAD</text>
+  <text x="312" y="106" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13">· vitest (related) + go test -c</text>
+
+  <text x="28" y="134" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13">Score:</text>
+  <rect x="86" y="122" width="180" height="14" rx="4" fill="#21262D"/>
+  <rect x="86" y="122" width="135" height="14" rx="4" fill="#D29922"/>
+  <text x="278" y="134" fill="#E3B341" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14" font-weight="700">75%</text>
+  <text x="320" y="134" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">(6/8 killed, 2 survived · 2.41s · schemata)</text>
+
+  <text x="28" y="172" fill="#FF7B72" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700">SURVIVING MUTANTS (2) — Your tests STILL PASSED when we broke this:</text>
+
+  <!-- Item 1 -->
+  <text x="28" y="202" fill="#FF7B72" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700">✗</text>
+  <rect x="46" y="189" width="76" height="18" rx="4" fill="#DA3633"/>
+  <text x="84" y="202" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700">CRITICAL</text>
+  <text x="132" y="202" fill="#E6EDF3" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">src/auth.ts:42</text>
+  <text x="252" y="202" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">in canRefund() (guard-bypass)</text>
+  <text x="64" y="222" fill="#FF7B72" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">- if (!user.isAdmin) return 403;</text>
+  <text x="64" y="238" fill="#E3B341" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">+ if (false) return 403;</text>
+
+  <!-- Item 2 -->
+  <text x="28" y="268" fill="#FF7B72" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700">✗</text>
+  <rect x="46" y="255" width="76" height="18" rx="4" fill="#9E6A03"/>
+  <text x="84" y="268" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700">HIGH</text>
+  <text x="132" y="268" fill="#E6EDF3" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">api/billing/refund.go:88</text>
+  <text x="330" y="268" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">in Validate() (boundary)</text>
+  <text x="64" y="288" fill="#FF7B72" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">- if amount &gt;= 0 { return nil }</text>
+  <text x="64" y="304" fill="#E3B341" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">+ if amount &gt; 0 { return nil }</text>
+
+  <!-- Agent loop callout -->
+  <rect x="28" y="328" width="824" height="60" rx="8" fill="#161B22" stroke="#238636" stroke-width="1"/>
+  <text x="46" y="351" fill="#7EE787" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700">AI Agent Closed Loop (--agent · --hook claude)</text>
+  <text x="46" y="373" fill="#C9D1D9" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">Claude Code · Codex · Antigravity (AGY) · OpenCode · Cursor · Copilot  →  auto-fixes weak tests → 100% killed</text>
+</svg>

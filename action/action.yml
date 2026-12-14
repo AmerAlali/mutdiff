@@ -1,0 +1,80 @@
+name: "mutdiff — Diff-Only Mutation Testing"
+description: "Run diff-only mutation testing on PR changes with inline diff annotations and optional score gating."
+branding:
+  icon: "shield"
+  color: "red"
+
+inputs:
+  version:
+    description: "mutdiff npm version or dist-tag to run (default: latest)"
+    required: false
+    default: "latest"
+  base:
+    description: "Base git ref to diff against (defaults to PR base ref)"
+    required: false
+    default: ""
+  test-cmd:
+    description: "Optional custom test command (auto-detected if omitted)"
+    required: false
+    default: ""
+  max-mutants:
+    description: "Maximum high-signal mutants to evaluate"
+    required: false
+    default: "25"
+  min-score:
+    description: "Minimum mutation score percentage required to pass (optional)"
+    required: false
+    default: ""
+  step-summary:
+    description: "Write markdown summary to GITHUB_STEP_SUMMARY"
+    required: false
+    default: "true"
+  annotations:
+    description: "Emit inline PR diff annotations (::warning / ::error)"
+    required: false
+    default: "true"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run mutdiff
+      shell: bash
+      env:
+        MUTDIFF_VERSION: ${{ inputs.version }}
+        INPUT_BASE: ${{ inputs.base }}
+        GITHUB_BASE_REF: ${{ github.base_ref }}
+        INPUT_TEST_CMD: ${{ inputs.test-cmd }}
+        INPUT_MAX_MUTANTS: ${{ inputs.max-mutants }}
+        INPUT_MIN_SCORE: ${{ inputs.min-score }}
+        INPUT_STEP_SUMMARY: ${{ inputs.step-summary }}
+        INPUT_ANNOTATIONS: ${{ inputs.annotations }}
+      run: |
+        set -uo pipefail
+        BASE_REF="$INPUT_BASE"
+        if [ -z "$BASE_REF" ] && [ -n "$GITHUB_BASE_REF" ]; then
+          BASE_REF="origin/$GITHUB_BASE_REF"
+        fi
+        ARGS=(--max "$INPUT_MAX_MUTANTS" --markdown)
+        if [ "$INPUT_ANNOTATIONS" = "true" ]; then
+          ARGS+=(--annotations)
+        fi
+        if [ -n "$BASE_REF" ]; then
+          ARGS+=(--base "$BASE_REF")
+        fi
+        if [ -n "$INPUT_TEST_CMD" ]; then
+          ARGS+=(--test-cmd "$INPUT_TEST_CMD")
+        fi
+        if [ -n "$INPUT_MIN_SCORE" ]; then
+          ARGS+=(--min-score "$INPUT_MIN_SCORE")
+        fi
+        OUT_FILE=$(mktemp)
+        set +e
+        npx --yes "mutdiff@${MUTDIFF_VERSION}" "${ARGS[@]}" >"$OUT_FILE"
+        EXIT_CODE=$?
+        set -e
+        cat "$OUT_FILE"
+        if [ "$INPUT_STEP_SUMMARY" = "true" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          cat "$OUT_FILE" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        rm -f "$OUT_FILE"
+        exit $EXIT_CODE

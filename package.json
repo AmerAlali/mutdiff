@@ -1,0 +1,73 @@
+{
+  "name": "mutdiff",
+  "version": "0.1.0",
+  "description": "Diff-only mutation testing in seconds across 12 languages (TS/TSX, JS/JSX, Python, Go, Rust, Java, PHP, Ruby, C#, Kotlin, C++, Swift) — kill AI test theater.",
+  "author": "Amer Alali",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AmerAlali/mutdiff.git"
+  },
+  "homepage": "https://github.com/AmerAlali/mutdiff#readme",
+  "bugs": {
+    "url": "https://github.com/AmerAlali/mutdiff/issues"
+  },
+  "type": "module",
+  "bin": {
+    "mutdiff": "dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "action",
+    "skills",
+    "INTEGRATIONS.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "mutation-testing",
+    "git-diff",
+    "testing",
+    "ai-agents",
+    "claude-code",
+    "codex",
+    "tree-sitter",
+    "vitest",
+    "jest",
+    "pytest",
+    "golang",
+    "rust",
+    "cli",
+    "ci"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsx src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test"
+  },
+  "dependencies": {
+    "web-tree-sitter": "^0.24.7",
+    "tree-sitter-wasms": "^0.1.13"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "tsup": "^8.5.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.0"
+  }
+}
