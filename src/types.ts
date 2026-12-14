@@ -111,6 +111,7 @@ export interface MutdiffOptions {
   staged?: boolean;
   files?: string[];
   filter?: string;
+  exclude?: string[];
   testCmd?: string;
   testCwd?: string;
   maxMutants: number;
