@@ -313,6 +313,34 @@ function detectPythonRunner(ctx: RunnerDetectContext): PreparedTestRun | null {
     };
   }
 
+  if (findNearestFileUp(cwd, ctx.repoRoot, "uv.lock")) {
+    try {
+      execFileSync("uv", ["--version"], { stdio: "ignore" });
+      return {
+        name: "uv run pytest",
+        exec: { cmd: "uv", args: ["run", "pytest", "-x", "-q", ...targetArgs], cwd },
+        cacheKey: `uv-pytest:${cwd}:${targetArgs.join(",")}`,
+        supportsParallel: true,
+      };
+    } catch {
+      // uv not available on PATH; fall through
+    }
+  }
+
+  if (findNearestFileUp(cwd, ctx.repoRoot, "poetry.lock")) {
+    try {
+      execFileSync("poetry", ["--version"], { stdio: "ignore" });
+      return {
+        name: "poetry run pytest",
+        exec: { cmd: "poetry", args: ["run", "pytest", "-x", "-q", ...targetArgs], cwd },
+        cacheKey: `poetry-pytest:${cwd}:${targetArgs.join(",")}`,
+        supportsParallel: true,
+      };
+    } catch {
+      // poetry not available on PATH; fall through
+    }
+  }
+
   try {
     execFileSync("pytest", ["--version"], { stdio: "ignore" });
     return {
