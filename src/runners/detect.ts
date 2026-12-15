@@ -146,6 +146,33 @@ function detectJsRunner(ctx: RunnerDetectContext): PreparedTestRun | null {
     };
   }
 
+  // Neither Mocha nor AVA accepts source files as a related-test filter.
+  for (const [name, config, flag] of [
+    ["mocha", ".mocharc.", "--bail"],
+    ["ava", "ava.config.", "--fail-fast"],
+  ] as const) {
+    if (!(name in deps) && !hasConfigFile(pkgDir, [config])) continue;
+
+    const bin = findNearestBin(pkgDir, ctx.repoRoot, name);
+    let cmd = bin ?? (pm === "pnpm" ? "pnpm" : "npx");
+    const args = bin ? [] : [pm === "pnpm" ? "exec" : "--no-install", name];
+    if (bin && IS_WIN) {
+      // A .cmd shim cannot be spawned with shell:false. Run its JS entry with Node.
+      const dir = path.resolve(path.dirname(bin), "..", name);
+      const bins = readJsonSafe(path.join(dir, "package.json"))?.bin;
+      const entry = typeof bins === "string" ? bins : (bins as Record<string, unknown> | undefined)?.[name];
+      if (typeof entry !== "string") continue;
+      cmd = process.execPath;
+      args.push(path.resolve(dir, entry));
+    }
+    return {
+      name,
+      exec: { cmd, args: [...args, flag], cwd: pkgDir },
+      cacheKey: `${name}:${pkgDir}:${flag}`,
+      supportsParallel: true,
+    };
+  }
+
   // Node / tsx --test / custom package.json test script
   if (testScript) {
     return {
