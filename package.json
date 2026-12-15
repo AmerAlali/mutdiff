@@ -1,6 +1,6 @@
 {
   "name": "mutdiff",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Diff-only mutation testing in seconds across 12 languages (TS/TSX, JS/JSX, Python, Go, Rust, Java, PHP, Ruby, C#, Kotlin, C++, Swift) — kill AI test theater.",
   "author": "Amer Alali",
   "license": "MIT",
