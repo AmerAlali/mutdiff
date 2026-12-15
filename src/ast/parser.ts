@@ -1,5 +1,7 @@
+import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import Parser from "web-tree-sitter";
 import type { LanguageSpec } from "../languages/registry.js";
 
@@ -9,8 +11,19 @@ let initialized = false;
 const parserCache = new Map<string, Parser>();
 let wasmsDirCache: string | null = null;
 
-function resolveWasmsDir(): string {
+export function resolveWasmsDir(): string {
   if (wasmsDirCache) return wasmsDirCache;
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    path.join(here, "wasms"),
+    path.resolve(here, "../../dist/wasms"),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(path.join(candidate, "tree-sitter-typescript.wasm"))) {
+      wasmsDirCache = candidate;
+      return wasmsDirCache;
+    }
+  }
   const pkgJsonPath = require.resolve("tree-sitter-wasms/package.json");
   wasmsDirCache = path.join(path.dirname(pkgJsonPath), "out");
   return wasmsDirCache;
