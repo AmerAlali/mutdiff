@@ -50,7 +50,8 @@ OUTPUT
   --json               Full machine-readable JSON report
   --markdown           GitHub Pull Request markdown summary
   --sarif              SARIF 2.1.0 JSON for GitHub Code Scanning
-  --format <fmt>       Output format: terminal | agent | json | markdown | sarif
+  --junit              JUnit XML report for CI test reporters
+  --format <fmt>       Output format: terminal | agent | json | markdown | sarif | junit
   --annotations        Emit GitHub Actions inline PR diff annotations (::warning / ::error)
   -v, --verbose        Show killed mutants and per-mutant timings
   -h, --help           Show this help message
@@ -237,9 +238,12 @@ export function parseArgs(rawArgv: string[]): {
       case "--sarif":
         opts.format = "sarif";
         break;
+      case "--junit":
+        opts.format = "junit";
+        break;
       case "--format": {
         const fmt = next();
-        const valid: readonly OutputFormat[] = ["terminal", "agent", "json", "markdown", "sarif"];
+        const valid: readonly OutputFormat[] = ["terminal", "agent", "json", "markdown", "sarif", "junit"];
         if (!(valid as readonly string[]).includes(fmt)) {
           throw new Error(`Unknown format "${fmt}". Supported formats: ${valid.join(", ")}.`);
         }
