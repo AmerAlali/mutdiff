@@ -391,7 +391,7 @@ async function main() {
     (process.env.GITHUB_ACTIONS === "true" &&
       options.format !== "json" &&
       options.format !== "agent" &&
-      options.format !== "sarif" &&      options.format !== "junit");
+      options.format !== "sarif" && options.format !== "junit");
   if (emitAnnotations && !options.dryRun) {
     const ann = formatGitHubAnnotations(report);
     if (ann) {
