@@ -15,7 +15,7 @@ export function formatJunitReport(report: MutdiffReport): string {
     (r) => r.status === "ERROR" || r.status === "TIMEOUT",
   ).length;
   const skipped = report.results.filter((r) => r.status === "SKIPPED").length;
-  const totalTime = (report.results.reduce((sum, r) => sum + r.durationMs, 0) / 1000).toFixed(3);
+  const totalTime = (report.summary.totalMs / 1000).toFixed(3);
   const cases = report.results.map((r) => {
     const m = r.mutant;
     const name = escapeXml(`${m.file}:${m.line} ${m.description}`);
