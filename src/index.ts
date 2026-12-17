@@ -6,6 +6,7 @@ export { applySchemataToSource, applySingleMutantToSource } from "./languages/sc
 export { formatTerminalReport } from "./reporters/terminal.js";
 export { formatAgentReport, formatClaudeStopHook, formatJsonReport } from "./reporters/agent.js";
 export { formatGitHubAnnotations, formatMarkdownReport } from "./reporters/markdown.js";
+export { formatJunitReport } from "./reporters/junit.js";
 export type {
   Mutant,
   MutantKind,
