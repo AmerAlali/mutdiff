@@ -5,7 +5,7 @@ const TEST_FILE_PATTERNS = [
   /(^|\/)(__tests__|tests?|spec|e2e)\//i,
   /\.(test|spec)\.[jt]sx?$/i,
   /\.(test|spec)\.[mc]?[jt]s$/i,
-  /_test\.go$/i,
+  /_test\.(go|ts)$/i,
   /(^|\/)test_[^/]+\.py$/i,
   /_test\.py$/i,
   /Test\.(java|kt|cs|php|swift)$/i,

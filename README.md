@@ -118,8 +118,8 @@ See [**INTEGRATIONS.md**](INTEGRATIONS.md) for Claude Code Stop hooks, Antigravi
 
 | Language | Extensions | Mutant Schemata | Auto-Detected Test Runners |
 |---|---|---|---|
-| **TypeScript / TSX** | `.ts`, `.tsx`, `.mts`, `.cts` | Yes | Vitest (`related`), Jest (`--findRelatedTests`), Bun, `package.json` |
-| **JavaScript / JSX** | `.js`, `.jsx`, `.mjs`, `.cjs` | Yes | Vitest, Jest, Bun, `node --test` |
+| **TypeScript / TSX** | `.ts`, `.tsx`, `.mts`, `.cts` | Except on Deno | Vitest (`related`), Jest (`--findRelatedTests`), Deno, Bun, `package.json` |
+| **JavaScript / JSX** | `.js`, `.jsx`, `.mjs`, `.cjs` | Except on Deno | Vitest, Jest, Deno, Bun, `node --test` |
 | **Go** | `.go` | Yes | Compile-once `go test -c` + targeted sibling `*_test.go` `-test.run` |
 | **Rust** | `.rs` | Yes | Compile-once `cargo test --no-run` direct binary chain |
 | **Python** | `.py` | Yes | `.venv/bin/pytest`, `pytest -x -q`, `python3 -m unittest` |

@@ -116,7 +116,7 @@ function languageFamily(lang: SupportedLanguageId): string {
 function mutantGroupKey(m: Mutant, repoRoot: string): string {
   const fam = languageFamily(m.language);
   const dir = path.dirname(m.absPath);
-  if (fam === "js") return `js:${findNearestMarkerDir(dir, repoRoot, ["package.json"])}`;
+  if (fam === "js") return `js:${findNearestMarkerDir(dir, repoRoot, ["package.json", "deno.json", "deno.jsonc"])}`;
   if (fam === "go") return `go:${dir}`;
   if (fam === "rust") return `rust:${findNearestMarkerDir(dir, repoRoot, ["Cargo.toml"])}`;
   if (fam === "python") {
@@ -315,7 +315,7 @@ async function executeNonOverlappingWave(params: {
     }
 
     if (toRun.length > 0) {
-      if (wantSchemata && !usedSchemata && !isCompiledLang) {
+      if (wantSchemata && !usedSchemata && !isCompiledLang && preparedRunner.supportsSchemata !== false) {
         injectSchemata();
       }
 

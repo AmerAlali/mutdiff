@@ -61,13 +61,53 @@ function detectJsPackageManager(pkgDir: string, repoRoot: string): "pnpm" | "bun
   return "npm";
 }
 
+function detectDenoRunner(ctx: RunnerDetectContext, cwd: string): PreparedTestRun | null {
+  try {
+    execFileSync("deno", ["--version"], { cwd, stdio: "ignore" });
+  } catch {
+    return null;
+  }
+
+  const targets = new Set<string>();
+  for (const source of new Set(ctx.mutants.map((m) => m.absPath))) {
+    const stem = path.join(path.dirname(source), path.parse(source).name);
+    const siblings = [stem + "_test.ts", stem + ".test.ts"].filter(
+      (file) => fs.statSync(file, { throwIfNoEntry: false })?.isFile(),
+    );
+    if (!siblings.length) {
+      targets.clear();
+      break;
+    }
+    for (const sibling of siblings) targets.add(sibling);
+  }
+
+  return {
+    name: "deno test",
+    exec: { cmd: "deno", args: ["test", "--fail-fast", ...targets], cwd },
+    // Deno tests cannot read the schemata selector without an env permission.
+    supportsSchemata: false,
+    cacheKey: JSON.stringify(["deno", cwd, ...targets]),
+    supportsParallel: false,
+  };
+}
+
 function detectJsRunner(ctx: RunnerDetectContext): PreparedTestRun | null {
   const firstMutant = ctx.mutants[0];
   if (!firstMutant) return null;
   const startDir = ctx.customCwd ? path.resolve(ctx.customCwd) : path.dirname(firstMutant.absPath);
   const pkgPath = findNearestFileUp(startDir, ctx.repoRoot, "package.json");
-  if (!pkgPath) return null;
+  const pkgDir = pkgPath ? path.dirname(pkgPath) : ctx.repoRoot;
+  const denoDir = findNearestAnyFileUp(startDir, ctx.repoRoot, ["deno.json", "deno.jsonc"]);
 
+  // A nested Deno workspace can live inside an unrelated npm package.
+  if (pkgPath && denoDir && denoDir.startsWith(pkgDir + path.sep)) {
+    return detectDenoRunner(ctx, denoDir) ?? detectJsPackageRunner(ctx, pkgPath);
+  }
+  const js = pkgPath ? detectJsPackageRunner(ctx, pkgPath) : null;
+  return js ?? (denoDir ? detectDenoRunner(ctx, denoDir) : null);
+}
+
+function detectJsPackageRunner(ctx: RunnerDetectContext, pkgPath: string): PreparedTestRun | null {
   const pkgDir = path.dirname(pkgPath);
   const pkg = readJsonSafe(pkgPath);
   if (!pkg) return null;

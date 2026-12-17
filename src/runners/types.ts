@@ -24,6 +24,8 @@ export interface PreparedTestRun {
   verifySurvivorExec?: ExecSpec;
   /** Key included in cache hash so switching test commands invalidates cache */
   cacheKey: string;
+  /** Set false when the runtime cannot evaluate the language's mutation selector. */
+  supportsSchemata?: boolean;
   /** Whether this runner safely supports parallel execution of mutants under Mutant Schemata */
   supportsParallel: boolean;
   /** Cleanup any temporary compiled binaries (e.g. `go test -c` output) */
