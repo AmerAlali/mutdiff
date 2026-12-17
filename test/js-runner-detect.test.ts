@@ -1,14 +1,21 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { runCommandAsync } from "../src/engine/exec.js";
 import { detectAndPrepareRunner } from "../src/runners/detect.js";
 import type { RunnerDetectContext } from "../src/runners/types.js";
 
+const probe = vi.hoisted(() => vi.fn());
+vi.mock("node:child_process", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("node:child_process")>()),
+  execFileSync: probe,
+}));
+
 const dirs: string[] = [];
 
 afterEach(() => {
+  probe.mockReset();
   for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -64,4 +71,37 @@ it.each(["mocha", "ava"])("detects %s from devDependencies without a config", as
 it("keeps the package script fallback without a runner signal", async () => {
   const { ctx } = fixture({ scripts: { test: "node --test" } });
   expect((await detectAndPrepareRunner(ctx)).exec.cmd).toBe("npm");
+});
+
+it.each(["deno.json", "deno.jsonc"])("detects a nested %s and selects every direct test", async (config) => {
+  const { cwd, ctx } = fixture({});
+  fs.rmSync(path.join(cwd, "package.json"));
+  fs.writeFileSync(path.join(ctx.repoRoot, "package.json"), JSON.stringify({ scripts: { test: "node --test" } }));
+  fs.writeFileSync(path.join(cwd, config), "{}");
+  const targets = ["index_test.ts", "index.test.ts"].map((f) => path.join(cwd, f));
+  for (const target of targets) fs.writeFileSync(target, "");
+  probe.mockReturnValue(Buffer.from("deno"));
+  const runner = await detectAndPrepareRunner(ctx);
+  expect(probe).toHaveBeenCalledWith("deno", ["--version"], { cwd, stdio: "ignore" });
+  expect(runner.exec).toEqual({ cmd: "deno", args: ["test", "--fail-fast", ...targets], cwd });
+  expect(runner.supportsSchemata).toBe(false);
+
+  ctx.mutants.push({ ...ctx.mutants[0]!, absPath: path.join(cwd, "other.ts") });
+  const full = await detectAndPrepareRunner(ctx);
+  expect(full.exec).toEqual({ cmd: "deno", args: ["test", "--fail-fast"], cwd });
+  expect(full.cacheKey).not.toBe(runner.cacheKey);
+});
+
+it("preserves an explicit package test script beside a Deno config", async () => {
+  const { ctx, cwd } = fixture({ scripts: { test: "node --test" } });
+  fs.writeFileSync(path.join(cwd, "deno.json"), "{}");
+  expect((await detectAndPrepareRunner(ctx)).exec.cmd).toBe("npm");
+});
+
+it("requires the Deno executable in a Deno-only project", async () => {
+  const { ctx, cwd } = fixture({});
+  fs.rmSync(path.join(cwd, "package.json"));
+  fs.writeFileSync(path.join(cwd, "deno.json"), "{}");
+  probe.mockImplementation(() => { throw new Error("missing deno"); });
+  await expect(detectAndPrepareRunner(ctx)).rejects.toThrow("Could not auto-detect");
 });

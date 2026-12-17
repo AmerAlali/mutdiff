@@ -46,6 +46,7 @@ describe("parseUnifiedDiff", () => {
 describe("isTestFile", () => {
   it("correctly classifies test vs source files across ecosystems", () => {
     expect(isTestFile("src/auth.test.ts")).toBe(true);
+    expect(isTestFile("src/auth_test.ts")).toBe(true);
     expect(isTestFile("src/auth.spec.tsx")).toBe(true);
     expect(isTestFile("pkg/auth/verifier_test.go")).toBe(true);
     expect(isTestFile("tests/test_billing.py")).toBe(true);
