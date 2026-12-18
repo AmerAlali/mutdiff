@@ -11,6 +11,7 @@ import { listSupportedLanguages } from "./languages/registry.js";
 import { formatAgentReport, formatClaudeStopHook, formatJsonReport } from "./reporters/agent.js";
 import { formatGitHubAnnotations, formatMarkdownReport } from "./reporters/markdown.js";
 import { formatSarifReport } from "./reporters/sarif.js";
+import { formatJunitReport } from "./reporters/junit.js";
 import { createTerminalProgress, formatTerminalReport } from "./reporters/terminal.js";
 import type { MutdiffOptions, OutputFormat } from "./types.js";
 
@@ -49,7 +50,8 @@ OUTPUT
   --json               Full machine-readable JSON report
   --markdown           GitHub Pull Request markdown summary
   --sarif              SARIF 2.1.0 JSON for GitHub Code Scanning
-  --format <fmt>       Output format: terminal | agent | json | markdown | sarif
+  --junit              JUnit XML report for CI test reporters
+  --format <fmt>       Output format: terminal | agent | json | markdown | sarif | junit
   --annotations        Emit GitHub Actions inline PR diff annotations (::warning / ::error)
   -v, --verbose        Show killed mutants and per-mutant timings
   -h, --help           Show this help message
@@ -236,9 +238,12 @@ export function parseArgs(rawArgv: string[]): {
       case "--sarif":
         opts.format = "sarif";
         break;
+      case "--junit":
+        opts.format = "junit";
+        break;
       case "--format": {
         const fmt = next();
-        const valid: readonly OutputFormat[] = ["terminal", "agent", "json", "markdown", "sarif"];
+        const valid: readonly OutputFormat[] = ["terminal", "agent", "json", "markdown", "sarif", "junit"];
         if (!(valid as readonly string[]).includes(fmt)) {
           throw new Error(`Unknown format "${fmt}". Supported formats: ${valid.join(", ")}.`);
         }
@@ -375,6 +380,8 @@ async function main() {
     console.log(formatMarkdownReport(report));
   } else if (options.format === "sarif") {
     console.log(formatSarifReport(report));
+  } else if (options.format === "junit") {
+    console.log(formatJunitReport(report));
   } else {
     console.log(formatTerminalReport(report, Boolean(options.verbose)));
   }
@@ -384,7 +391,7 @@ async function main() {
     (process.env.GITHUB_ACTIONS === "true" &&
       options.format !== "json" &&
       options.format !== "agent" &&
-      options.format !== "sarif");
+      options.format !== "sarif" && options.format !== "junit");
   if (emitAnnotations && !options.dryRun) {
     const ann = formatGitHubAnnotations(report);
     if (ann) {

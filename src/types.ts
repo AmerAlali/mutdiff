@@ -104,7 +104,7 @@ export interface ProgressEvent {
   detail?: string;
 }
 
-export type OutputFormat = "terminal" | "agent" | "json" | "markdown" | "sarif";
+export type OutputFormat = "terminal" | "agent" | "json" | "markdown" | "sarif" | "junit";
 
 export interface MutdiffOptions {
   cwd: string;
