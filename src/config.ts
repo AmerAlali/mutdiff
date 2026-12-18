@@ -135,7 +135,7 @@ export function mergeConfigWithOptions(
     maxMutants: explicitFlags.has("maxMutants") ? cliOptions.maxMutants : (config.maxMutants ?? cliOptions.maxMutants),
     concurrency: explicitFlags.has("concurrency") ? cliOptions.concurrency : (config.concurrency ?? cliOptions.concurrency),
     testCmd: explicitFlags.has("testCmd") ? cliOptions.testCmd : (config.testCmd ?? cliOptions.testCmd),
-    exclude: config.exclude ?? cliOptions.exclude,
+    exclude: explicitFlags.has("exclude") ? cliOptions.exclude : (config.exclude ?? cliOptions.exclude),
   };
 }
 

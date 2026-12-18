@@ -108,3 +108,65 @@ describe("project config loader & precedence (#7)", () => {
     });
   });
 });
+
+describe("repeatable --exclude CLI flag (#12)", () => {
+  it("parses single and repeatable --exclude flags (including --exclude=value) and tracks explicitFlags", () => {
+    const none = parseArgs([]);
+    expect(none.options.exclude).toBeUndefined();
+    expect(none.explicitFlags.has("exclude")).toBe(false);
+
+    const single = parseArgs(["--exclude", "dist/**"]);
+    expect(single.options.exclude).toEqual(["dist/**"]);
+    expect(single.explicitFlags.has("exclude")).toBe(true);
+
+    const multiple = parseArgs([
+      "--exclude",
+      "**/*.generated.ts",
+      "--exclude=migrations/**",
+      "--exclude",
+      "src/*.d.ts",
+    ]);
+    expect(multiple.options.exclude).toEqual([
+      "**/*.generated.ts",
+      "migrations/**",
+      "src/*.d.ts",
+    ]);
+    expect(multiple.explicitFlags.has("exclude")).toBe(true);
+  });
+
+  it("overrides config exclude when CLI --exclude is provided and falls back to config otherwise", () => {
+    const config = {
+      minScore: 80,
+      exclude: ["**/*.generated.ts", "migrations/**"],
+    };
+
+    const withCliExclude = parseArgs(["--exclude", "dist/**", "--exclude", "vendor/**"]);
+    const mergedOverride = mergeConfigWithOptions(
+      withCliExclude.options,
+      withCliExclude.explicitFlags,
+      config,
+    );
+    expect(mergedOverride.exclude).toEqual(["dist/**", "vendor/**"]);
+    expect(mergedOverride.minScore).toBe(80);
+
+    const withoutCliExclude = parseArgs(["--min-score", "90"]);
+    const mergedFallback = mergeConfigWithOptions(
+      withoutCliExclude.options,
+      withoutCliExclude.explicitFlags,
+      config,
+    );
+    expect(mergedFallback.exclude).toEqual(["**/*.generated.ts", "migrations/**"]);
+    expect(mergedFallback.minScore).toBe(90);
+
+    const cliOnly = parseArgs(["--exclude", "generated/**"]);
+    const mergedCliOnly = mergeConfigWithOptions(cliOnly.options, cliOnly.explicitFlags, {});
+    expect(mergedCliOnly.exclude).toEqual(["generated/**"]);
+  });
+
+  it("throws clear errors when --exclude is missing a value or given an empty glob", () => {
+    expect(() => parseArgs(["--exclude"])).toThrow(/Missing value for flag --exclude/);
+    expect(() => parseArgs(["--exclude", ""])).toThrow(/Invalid value for --exclude/);
+    expect(() => parseArgs(["--exclude="])).toThrow(/Invalid value for --exclude/);
+    expect(() => parseArgs(["--exclude", "   "])).toThrow(/Invalid value for --exclude/);
+  });
+});
