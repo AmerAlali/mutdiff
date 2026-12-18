@@ -33,6 +33,7 @@ DIFF SCOPE (default: working-tree changes vs HEAD)
   --staged             Only inspect staged changes (git diff --cached)
   --files <a,b>        Mutate explicit file path(s) instead of git diff
   --filter <substr>    Restrict diff files to paths matching substring
+  --exclude <glob>     Exclude files matching glob pattern (repeatable, overrides config)
 
 EXECUTION
   --test-cmd <cmd>     Custom test command (auto-detected by default)
@@ -184,6 +185,15 @@ export function parseArgs(rawArgv: string[]): {
       case "--prefix":
         opts.filter = next();
         break;
+      case "--exclude": {
+        const pattern = next();
+        if (pattern.trim().length === 0) {
+          throw new Error(`Invalid value for ${arg}: expected a non-empty glob pattern`);
+        }
+        opts.exclude = [...(opts.exclude ?? []), pattern];
+        explicitFlags.add("exclude");
+        break;
+      }
       case "--test-cmd":
         opts.testCmd = next();
         explicitFlags.add("testCmd");
