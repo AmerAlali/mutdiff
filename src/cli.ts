@@ -2,6 +2,12 @@
 import fs from "node:fs";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
+import {
+  generateCompletionScript,
+  isValidCompletionShell,
+  VALID_COMPLETION_SHELLS,
+  type CompletionShell,
+} from "./commands/completion.js";
 import { runInitCommands, VALID_INIT_TARGETS, type InitTarget } from "./commands/init.js";
 import { promptInitTargets } from "./commands/init-prompt.js";
 import { loadProjectConfig, mergeConfigWithOptions } from "./config.js";
@@ -22,6 +28,7 @@ USAGE
   mutdiff [options]
   mutdiff init [targets...]          # Interactive picker if no target given
   mutdiff languages
+  mutdiff completion <bash|zsh|fish> # Emit shell autocomplete script
 
 INIT TARGETS
   claude | codex | agy | opencode | cursor | copilot | agents | github-action | all
@@ -64,6 +71,7 @@ EXAMPLES
   npx mutdiff --agent                         # Feed surviving mutants back to Claude Code
   npx mutdiff --min-score 80 --markdown       # Enforce 80% score in CI & output PR markdown
   npx mutdiff init claude                     # Install Claude Code /mutdiff skill
+  npx mutdiff completion zsh                  # Print zsh autocomplete script
 `;
 
 function parsePositiveInt(raw: string, flag: string): number {
@@ -114,8 +122,9 @@ function defaultOptions(): MutdiffOptions {
 }
 
 export function parseArgs(rawArgv: string[]): {
-  subcommand: "run" | "init" | "languages" | "help" | "version";
+  subcommand: "run" | "init" | "languages" | "completion" | "help" | "version";
   initTargets: InitTarget[];
+  completionShell?: CompletionShell;
   options: MutdiffOptions;
   explicitFlags: Set<string>;
 } {
@@ -131,6 +140,35 @@ export function parseArgs(rawArgv: string[]): {
   }
   if (first === "languages") {
     return { subcommand: "languages", initTargets: [], options: defaultOptions(), explicitFlags: emptyFlags };
+  }
+  if (first === "completion") {
+    const rest = argv.slice(1);
+    if (rest.includes("-h") || rest.includes("--help")) {
+      return { subcommand: "help", initTargets: [], options: defaultOptions(), explicitFlags: emptyFlags };
+    }
+    if (rest.length === 0) {
+      throw new Error(
+        `Missing shell argument for completion. Usage: mutdiff completion <${VALID_COMPLETION_SHELLS.join("|")}>`,
+      );
+    }
+    if (rest.length > 1) {
+      throw new Error(
+        `Too many arguments for completion. Usage: mutdiff completion <${VALID_COMPLETION_SHELLS.join("|")}>`,
+      );
+    }
+    const shell = rest[0]!;
+    if (!isValidCompletionShell(shell)) {
+      throw new Error(
+        `Unsupported shell "${shell}". Supported shells: ${VALID_COMPLETION_SHELLS.join(", ")}.`,
+      );
+    }
+    return {
+      subcommand: "completion",
+      initTargets: [],
+      completionShell: shell,
+      options: defaultOptions(),
+      explicitFlags: emptyFlags,
+    };
   }
   if (first === "init") {
     const rest = argv.slice(1);
@@ -304,7 +342,13 @@ async function readClaudeHookStdin(): Promise<{ stop_hook_active?: boolean }> {
 }
 
 async function main() {
-  const { subcommand, initTargets, options: parsedOptions, explicitFlags } = parseArgs(process.argv.slice(2));
+  const {
+    subcommand,
+    initTargets,
+    completionShell,
+    options: parsedOptions,
+    explicitFlags,
+  } = parseArgs(process.argv.slice(2));
   const options =
     subcommand === "run"
       ? mergeConfigWithOptions(parsedOptions, explicitFlags, loadProjectConfig(parsedOptions.cwd))
@@ -336,6 +380,11 @@ async function main() {
         `  ${lang.displayName.padEnd(14)} ${lang.extensions.join(", ").padEnd(28)} [${schemata}]`,
       );
     }
+    return;
+  }
+
+  if (subcommand === "completion") {
+    console.log(generateCompletionScript(completionShell!));
     return;
   }
 
