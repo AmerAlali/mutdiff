@@ -42,7 +42,7 @@ function loadPackageVersion(): string {
   } catch {
     // Fallback below
   }
-  return "0.1.3";
+  return "0.1.4";
 }
 
 export const MUTDIFF_VERSION: string = loadPackageVersion();
